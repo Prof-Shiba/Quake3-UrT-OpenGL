@@ -1,24 +1,37 @@
 #include <Windows.h>
-#include <iostream>
 
 #define GL_ALWAYS 0x0207
+#define GL_LEQUAL 0x0203
 
 void (__stdcall *glDepthFunc)(unsigned int) = NULL;
+
 HMODULE hOpenGL = NULL;
 
-DWORD OldProtect, ReturnAddress = 0;
+DWORD OldProtect, ReturnAddress = 0, Count = 0;
 unsigned char* HookLocation;
 
 // opcodes
-unsigned char o_jmp = 0xE9;
-unsigned char o_nop = 0x90;
+DWORD o_jmp = 0xE9;
+DWORD o_nop = 0x90;
 
 __declspec(naked) void Cave() {
     __asm {
         pushad
+        // FIXME: This is reading bad memory somehow.
+        // but even after pushad in our cave, count is still
+        // stored at sp + 0x10...so idk whats wrong
+        mov eax, dword ptr ds : [esp + 0x10]
+        mov Count, eax
+        popad
+        pushad
     }
 
-    (*glDepthFunc)(GL_ALWAYS);
+   if (Count > 500) {
+     (*glDepthFunc)(GL_ALWAYS);
+   }
+   else {
+       (*glDepthFunc)(GL_LEQUAL);
+   }
 
     __asm {
         popad
@@ -32,11 +45,13 @@ void InjectThread() {
     while (1) {
         if (hOpenGL == NULL) {
             hOpenGL = GetModuleHandleA("opengl32.dll");
-            if (hOpenGL == NULL) exit(69); // if still NULL aka GMH failed
+            if (hOpenGL == NULL) { // if still NULL aka GMH failed
+                exit(69);
+            }
         }
 
 		if (hOpenGL != NULL) {
-			// ptr to fn that returns void, uses __cdelc convention, and takes a u32 as an arg
+			// ptr to fn that returns void, uses __stdcall convention, and takes a u32 as an arg
 			// looks ugly as hell but very simple
 			glDepthFunc = reinterpret_cast<void (__stdcall*)(unsigned int)>(GetProcAddress(hOpenGL, "glDepthFunc"));
 
@@ -68,7 +83,6 @@ BOOL APIENTRY DllMain( HMODULE hModule,
     switch (ul_reason_for_call)
     {
     case DLL_PROCESS_ATTACH: {
-
         if (CreateThread(NULL, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(InjectThread), NULL, 0, NULL) == NULL) {
             exit(1337);
         }
