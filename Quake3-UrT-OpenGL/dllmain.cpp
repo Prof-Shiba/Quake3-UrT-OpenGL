@@ -2,12 +2,34 @@
 #include <iostream>
 
 HMODULE hOpenGL = NULL;
+DWORD OldProtect;
+unsigned char* HookLocation;
+
+// opcodes
+unsigned char o_jmp = 0xE9;
+unsigned char o_nop = 0x90;
+
+__declspec(naked) void Cave() {
+    __asm {
+        pushad
+        popad
+    }
+}
 
 void InjectThread() {
+    // continously search because the module may not be loaded yet
     while (1) {
         if (hOpenGL == NULL) {
             hOpenGL = GetModuleHandleA("opengl32.dll");
+            if (hOpenGL == NULL) exit(69); // if still NULL aka GMH failed
         }
+
+		if (hOpenGL != NULL) {
+			HookLocation = reinterpret_cast<unsigned char*>(GetProcAddress(hOpenGL, "glDrawElements"));
+			// hooking to mov esi, dword ptr ds:[esi+0xA18]
+			HookLocation += 0x16; // difference in start of function to hook location
+            break;
+		}
 
         Sleep(1);
     }
@@ -20,10 +42,21 @@ BOOL APIENTRY DllMain( HMODULE hModule,
 {
     switch (ul_reason_for_call)
     {
-    case DLL_PROCESS_ATTACH:
+    case DLL_PROCESS_ATTACH: {
+
         if (CreateThread(NULL, 0, reinterpret_cast<LPTHREAD_START_ROUTINE>(InjectThread), NULL, 0, NULL) == NULL) {
             exit(1337);
         }
+
+        if (VirtualProtect(reinterpret_cast<LPVOID>(HookLocation), 5, PAGE_EXECUTE_READWRITE, &OldProtect) == 0) {
+            exit(420);
+        }
+
+        *HookLocation = o_jmp;
+        *reinterpret_cast<DWORD*>(HookLocation + 1) = 
+         reinterpret_cast<DWORD>(&Cave) - (reinterpret_cast<DWORD>(HookLocation) + 5);
+        *(HookLocation + 5) = o_nop;
+    }
     case DLL_THREAD_ATTACH:
     case DLL_THREAD_DETACH:
     case DLL_PROCESS_DETACH:
