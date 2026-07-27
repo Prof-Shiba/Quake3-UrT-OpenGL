@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Quake3-UrT-OpenGL/Quake3-UrT-OpenGL.vcxproj" />
+  <Project Path="Quake3-UrT-OpenGL/Quake3-UrT-OpenGL.vcxproj" Id="b8f1a634-f355-4d35-a161-782f7e98dea4" />
 </Solution>

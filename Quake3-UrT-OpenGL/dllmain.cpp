@@ -14,24 +14,27 @@ unsigned char* HookLocation;
 DWORD o_jmp = 0xE9;
 DWORD o_nop = 0x90;
 
+void __stdcall CallDepthFunc() {
+   if (Count > 500) {
+       (*glDepthFunc)(GL_ALWAYS);
+   }
+   else {
+       (*glDepthFunc)(GL_LEQUAL);
+   }
+}
+
 __declspec(naked) void Cave() {
     __asm {
         pushad
-        // FIXME: This is reading bad memory somehow.
-        // but even after pushad in our cave, count is still
-        // stored at sp + 0x10...so idk whats wrong
         mov eax, dword ptr ds : [esp + 0x10]
         mov Count, eax
         popad
         pushad
     }
 
-   if (Count > 500) {
-     (*glDepthFunc)(GL_ALWAYS);
-   }
-   else {
-       (*glDepthFunc)(GL_LEQUAL);
-   }
+    __asm {
+        call CallDepthFunc
+    }
 
     __asm {
         popad
