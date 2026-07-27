@@ -4,6 +4,7 @@
 #define GL_LEQUAL 0x0203
 
 void (__stdcall *glDepthFunc)(unsigned int) = NULL;
+void (__stdcall *glDepthRange)(double, double) = NULL;
 
 HMODULE hOpenGL = NULL;
 
@@ -17,9 +18,11 @@ DWORD o_nop = 0x90;
 void __stdcall CallDepthFunc() {
    if (Count > 500) {
        (*glDepthFunc)(GL_ALWAYS);
+       (*glDepthRange)(0, 0);
    }
    else {
        (*glDepthFunc)(GL_LEQUAL);
+       (*glDepthRange)(0, 1);
    }
 }
 
@@ -57,6 +60,7 @@ void InjectThread() {
 			// ptr to fn that returns void, uses __stdcall convention, and takes a u32 as an arg
 			// looks ugly as hell but very simple
 			glDepthFunc = reinterpret_cast<void (__stdcall*)(unsigned int)>(GetProcAddress(hOpenGL, "glDepthFunc"));
+			glDepthRange = reinterpret_cast<void (__stdcall*)(double, double)>(GetProcAddress(hOpenGL, "glDepthRange"));
 
 			HookLocation = reinterpret_cast<unsigned char*>(GetProcAddress(hOpenGL, "glDrawElements"));
 			// hooking to mov esi, dword ptr ds:[esi+0xA18]
