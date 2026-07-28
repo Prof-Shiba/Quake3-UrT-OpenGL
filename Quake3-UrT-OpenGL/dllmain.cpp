@@ -8,8 +8,8 @@
 #define GL_TEXTURE_COORD_ARRAY 0x8078
 
 // OpenGL fn ptrs
-void (__stdcall *glDepthFunc)(unsigned int) = NULL;
-void (__stdcall *glDepthRange)(double, double) = NULL;
+void (__stdcall* glDepthFunc)(unsigned int) = NULL;
+void (__stdcall* glDepthRange)(double, double) = NULL;
 void(__stdcall* glColor4f)(float, float, float, float) = NULL;
 void(__stdcall* glEnable)(unsigned int) = NULL;
 void(__stdcall* glDisable)(unsigned int) = NULL;
@@ -69,7 +69,7 @@ void InjectThread() {
     while (1) {
         if (hOpenGL == NULL) {
             hOpenGL = GetModuleHandleA("opengl32.dll");
-            if (hOpenGL == NULL) { // if still NULL aka GMH failed
+            if (hOpenGL == NULL) {
                 exit(69);
             }
         }
