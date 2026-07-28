@@ -32,15 +32,11 @@ __declspec(naked) void Cave() {
         mov eax, dword ptr ds : [esp + 0x10]
         mov Count, eax
         popad
+
         pushad
-    }
-
-    __asm {
         call CallDepthFunc
-    }
-
-    __asm {
         popad
+
         mov esi, dword ptr ds : [esi + 0xA18]
         jmp ReturnAddress;
     }
