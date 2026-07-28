@@ -1,10 +1,20 @@
 #include <Windows.h>
 
+// OpenGL defines
 #define GL_ALWAYS 0x0207
 #define GL_LEQUAL 0x0203
+#define GL_COLOR_MATERIAL 0x0B57
+#define GL_COLOR_ARRAY 0x8076
+#define GL_TEXTURE_COORD_ARRAY 0x8078
 
+// OpenGL fn ptrs
 void (__stdcall *glDepthFunc)(unsigned int) = NULL;
 void (__stdcall *glDepthRange)(double, double) = NULL;
+void(__stdcall* glColor4f)(float, float, float, float) = NULL;
+void(__stdcall* glEnable)(unsigned int) = NULL;
+void(__stdcall* glDisable)(unsigned int) = NULL;
+void(__stdcall* glEnableClientState)(unsigned int) = NULL;
+void(__stdcall* glDisableClientState)(unsigned int) = NULL;
 
 HMODULE hOpenGL = NULL;
 
@@ -19,10 +29,22 @@ void __stdcall CallDepthFunc() {
    if (Count > 500) {
        (*glDepthFunc)(GL_ALWAYS);
        (*glDepthRange)(0, 0);
+
+       (*glDisableClientState)(GL_COLOR_ARRAY);
+       (*glDisableClientState)(GL_TEXTURE_COORD_ARRAY);
+
+       (*glEnable)(GL_COLOR_MATERIAL);
+       (*glColor4f)(1.0f, 0.6f, 0.6f, 0.6f);
    }
    else {
        (*glDepthFunc)(GL_LEQUAL);
        (*glDepthRange)(0, 1);
+
+       (*glEnableClientState)(GL_COLOR_ARRAY);
+       (*glEnableClientState)(GL_TEXTURE_COORD_ARRAY);
+
+       (*glDisable)(GL_COLOR_MATERIAL);
+       (*glColor4f)(1.0f, 1.0f, 1.0f, 1.0f);
    }
 }
 
@@ -57,6 +79,11 @@ void InjectThread() {
 			// looks ugly as hell but very simple
 			glDepthFunc = reinterpret_cast<void (__stdcall*)(unsigned int)>(GetProcAddress(hOpenGL, "glDepthFunc"));
 			glDepthRange = reinterpret_cast<void (__stdcall*)(double, double)>(GetProcAddress(hOpenGL, "glDepthRange"));
+            glColor4f = reinterpret_cast<void(__stdcall*)(float, float, float, float)>(GetProcAddress(hOpenGL, "glColor4f"));
+            glEnable = reinterpret_cast<void(__stdcall*)(unsigned int)>(GetProcAddress(hOpenGL, "glEnable"));
+            glDisable = reinterpret_cast<void(__stdcall*)(unsigned int)>(GetProcAddress(hOpenGL, "glDisable"));
+            glEnableClientState = reinterpret_cast<void(__stdcall*)(unsigned int)>(GetProcAddress(hOpenGL, "glEnableClientState"));
+            glDisableClientState = reinterpret_cast<void(__stdcall*)(unsigned int)>(GetProcAddress(hOpenGL, "glDisableClientState"));
 
 			HookLocation = reinterpret_cast<unsigned char*>(GetProcAddress(hOpenGL, "glDrawElements"));
 			// hooking to mov esi, dword ptr ds:[esi+0xA18]
